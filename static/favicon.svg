@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="bgClip">
+      <rect x="2" y="2" width="60" height="60" rx="14"/>
+    </clipPath>
+    <linearGradient id="pawnGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#9ed363"/>
+      <stop offset="55%" stop-color="#81b64c"/>
+      <stop offset="100%" stop-color="#5d8c31"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe57f"/>
+      <stop offset="100%" stop-color="#f0b429"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#262421"/>
+  <g clip-path="url(#bgClip)" opacity="0.55">
+    <rect x="2" y="2" width="30" height="30" fill="#3a4c2d"/>
+    <rect x="32" y="32" width="30" height="30" fill="#3a4c2d"/>
+  </g>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" fill="none" stroke="#45423d" stroke-width="1.5"/>
+  <!-- Bold green Chess.com Game Review pawn -->
+  <path fill="url(#pawnGrad)" stroke="#191815" stroke-width="2" stroke-linejoin="round"
+        d="M31 11.5a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-7.5 19.5c-1.5 0-2.6 1.1-2.6 2.5s1.1 2.5 2.6 2.5h1.6l-3.8 12.2h-4.1c-1.7 0-3.1 1.4-3.1 3.1v3c0 1.4 1.1 2.5 2.5 2.5h28.8c1.4 0 2.5-1.1 2.5-2.5v-3c0-1.7-1.4-3.1-3.1-3.1h-4.1L36.9 36h1.6c1.5 0 2.6-1.1 2.6-2.5s-1.1-2.5-2.6-2.5H23.5Z"/>
+  <!-- Game Review star badge -->
+  <circle cx="48.5" cy="15.5" r="11" fill="#262421"/>
+  <path fill="url(#starGrad)" stroke="#191815" stroke-width="1.2" stroke-linejoin="round"
+        d="M48.5 6.2l2.6 5.6 6.2.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.3 6.2-.8 2.6-5.6Z"/>
+</svg>
