@@ -147,6 +147,7 @@ class Engine:
 
     def __init__(self):
         self._eng = None
+        self._name = None
         self._closed = False
         self._lock = threading.Lock()
         self._skill = 20
@@ -182,18 +183,33 @@ class Engine:
         except Exception:
             pass
 
+    @staticmethod
+    def _stockfish_opts():
+        threads = int(os.environ.get("STOCKFISH_THREADS") or max(1, min(4, (os.cpu_count() or 2) - 2)))
+        hash_mb = int(os.environ.get("STOCKFISH_HASH") or 64)
+        return threads, hash_mb
+
     def _start(self):
         kw = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
         eng = chess.engine.SimpleEngine.popen_uci(find_stockfish(), **kw)
         try:
-            threads = int(os.environ.get("STOCKFISH_THREADS") or max(1, min(4, (os.cpu_count() or 2) - 2)))
-            hash_mb = int(os.environ.get("STOCKFISH_HASH") or 64)
+            threads, hash_mb = self._stockfish_opts()
             eng.configure({"Threads": threads, "Hash": hash_mb})
             self._skill = 20
+            self._name = (eng.id or {}).get("name") or "Stockfish"
         except Exception:
             self._kill_eng(eng)
             raise
         self._eng = eng
+
+    def info(self):
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Motorul Stockfish este oprit.")
+            if self._eng is None:
+                self._start()
+            threads, hash_mb = self._stockfish_opts()
+            return {"name": self._name or "Stockfish", "threads": threads, "hash_mb": hash_mb}
 
     def _ensure_skill(self, skill):
         if self._eng is None:

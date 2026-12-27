@@ -1027,6 +1027,15 @@ class ApiTests(unittest.TestCase):
                     self.assertEqual(ex_ply.status_code, 200)
                     self.assertIn("best_steps", ex_ply.json())
 
+    def test_api_engine_endpoint(self):
+        with TestClient(chess_app.app) as client:
+            res = client.get("/api/engine")
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertIn("Stockfish", data.get("name", ""))
+            self.assertGreaterEqual(data.get("threads", 0), 1)
+            self.assertGreaterEqual(data.get("hash_mb", 0), 1)
+
     def test_bind_exclusive_rejects_duplicate_port(self):
         s1 = chess_app._bind_exclusive("127.0.0.1", 0)
         try:

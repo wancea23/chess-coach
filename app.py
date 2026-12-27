@@ -562,6 +562,14 @@ def chat_endpoint(req: ChatReq, request: Request):
     return out
 
 
+@app.get("/api/engine")
+def api_engine():
+    try:
+        return E.ENGINE.info()
+    except (RuntimeError, chess.engine.EngineError, OSError) as e:
+        raise HTTPException(502, str(e))
+
+
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 
 
