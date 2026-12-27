@@ -1,6 +1,6 @@
 import { Chessground } from './vendor/chessground.esm.js';
-import { flagSvg } from './flags.js?v=20261227a';
-import { renderCoachMascot } from './mascot.js?v=20261227a';
+import { flagSvg } from './flags.js?v=20261227b';
+import { renderCoachMascot } from './mascot.js?v=20261227b';
 
 const $ = (id) => document.getElementById(id);
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -28,8 +28,8 @@ const AI_SKELETON = '<div class="ai-skeleton"><span></span><span></span><span></
 const loadSettings = () => {
   const defaults = {
     pool: 'special',
-    model: 'claude-sonnet-5-5',
-    effort: 'medium',
+    model: 'claude-opus-5-5',
+    effort: 'high',
     depth: '14',
     user: '',
     side: 'auto',
@@ -39,7 +39,14 @@ const loadSettings = () => {
   };
   try {
     const parsed = JSON.parse(localStorage.getItem(LS) || '{}');
-    return parsed && typeof parsed === 'object' ? Object.assign(defaults, parsed) : defaults;
+    const s = parsed && typeof parsed === 'object' ? Object.assign(defaults, parsed) : defaults;
+    if (s.modelMigrated !== '20261227b') {
+      if (s.model === 'claude-sonnet-5-5' || s.model === 'gemini-3.5-flash-lite') s.model = 'claude-opus-5-5';
+      if (s.effort === 'medium') s.effort = 'high';
+      s.modelMigrated = '20261227b';
+      localStorage.setItem(LS, JSON.stringify(s));
+    }
+    return s;
   } catch {
     return defaults;
   }
@@ -2101,7 +2108,7 @@ function importGame(e) {
 function renderEffort() {
   const m = S.models.find((x) => x.base === settings.model);
   const effs = m ? Object.keys(m.efforts) : [];
-  if (!effs.includes(settings.effort)) settings.effort = effs.includes('medium') ? 'medium' : (effs[0] || 'medium');
+  if (!effs.includes(settings.effort)) settings.effort = effs.includes('high') ? 'high' : effs.includes('medium') ? 'medium' : (effs[0] || 'high');
   $('effort').innerHTML = effs.map((e) =>
     `<button type="button" role="radio" aria-checked="${e === settings.effort}" data-e="${esc(e)}">${esc(e === 'medium' ? 'med' : e)}</button>`
   ).join('');

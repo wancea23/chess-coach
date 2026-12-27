@@ -20,12 +20,20 @@ EFFORTS = ("low", "medium", "high", "xhigh")
 EFFORT_RE = re.compile(r"^(.*)-(low|medium|high|xhigh)$")
 SKIP_RE = re.compile(r"^tab_|image|banana|orchestrator|tiered|sonar|worker")
 LABEL_EFFORT_RE = re.compile(r"\s*\((Low|Medium|High|XHigh)\)\s*$", re.I)
-GEMINI_BUDGETS = {"low": 512, "medium": 2048, "high": 4096}
+GEMINI_BUDGETS = {"low": 1024, "medium": 3072, "high": 6144, "xhigh": 8192}
 GEMINI_MODELS = [
     {
-        "base": "gemini-3.5-flash-lite",
-        "label": "Gemini 3.5 Flash-Lite",
-        "efforts": {"low": "gemini-3.5-flash-lite", "medium": "gemini-3.5-flash-lite", "high": "gemini-3.5-flash-lite"},
+        "base": "gemini-helium",
+        "label": "Gemini 4 Helium",
+        "efforts": {"low": "gemini-helium", "medium": "gemini-helium", "high": "gemini-helium", "xhigh": "gemini-helium"},
+        "suffixed": False,
+        "provider": "google",
+        "quota": None,
+    },
+    {
+        "base": "gemini-4-hydrogen",
+        "label": "Gemini 4 Hydrogen",
+        "efforts": {"low": "gemini-4-hydrogen", "medium": "gemini-4-hydrogen", "high": "gemini-4-hydrogen", "xhigh": "gemini-4-hydrogen"},
         "suffixed": False,
         "provider": "google",
         "quota": None,
@@ -39,14 +47,15 @@ GEMINI_MODELS = [
         "quota": None,
     },
     {
-        "base": "gemini-4-hydrogen",
-        "label": "Gemini 4 Hydrogen",
-        "efforts": {"low": "gemini-4-hydrogen", "medium": "gemini-4-hydrogen", "high": "gemini-4-hydrogen"},
+        "base": "gemini-3.5-flash-lite",
+        "label": "Gemini 3.5 Flash-Lite",
+        "efforts": {"low": "gemini-3.5-flash-lite", "medium": "gemini-3.5-flash-lite", "high": "gemini-3.5-flash-lite"},
         "suffixed": False,
         "provider": "google",
         "quota": None,
     },
 ]
+GEMINI_FALLBACKS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
 _MODELS = {}
 _MODELS_LOCK = threading.Lock()
 MODELS_TTL_SEC = 1800  # 30 min; stale cache is also reused if a refresh times out
@@ -192,16 +201,18 @@ def _generate_gemini(base, effort, system, contents, tools=None, api_key=None):
     keys = _gemini_keys(api_key)
     if not keys:
         raise RuntimeError(
-            "Lipsește cheia Gemini API. Adaugă GEMINI_API_KEY în secretele serverului (Hugging Face Space) sau în Setări."
+            "Lipsește cheia Gemini API. Adaugă GEMINI_API_KEY în secretele serverului (Render) sau în Setări."
         )
     model_id, eff, _, label = resolve("gemini", base, effort)
+    label_by_id = {m["base"]: m["label"] for m in GEMINI_MODELS}
+    cand_models = [model_id] + [fb for fb in GEMINI_FALLBACKS if fb != model_id]
     req_body = {
         "contents": contents,
         "systemInstruction": {"parts": [{"text": system}]},
         "generationConfig": {
             "maxOutputTokens": 8192,
             "temperature": 0.35,
-            "thinkingConfig": {"thinkingBudget": GEMINI_BUDGETS.get(eff, 2048)},
+            "thinkingConfig": {"thinkingBudget": GEMINI_BUDGETS.get(eff, 3072)},
         },
     }
     if tools:
@@ -209,40 +220,65 @@ def _generate_gemini(base, effort, system, contents, tools=None, api_key=None):
     with _GEMINI_KEY_LOCK:
         start = _GEMINI_KEY_IDX % len(keys)
         _GEMINI_KEY_IDX = (start + 1) % len(keys)
-    attempts = max(3, len(keys))
-    timeout = 150 if eff == "high" else 95
+    timeout = 45 if eff in ("high", "xhigh") else 30
     t0 = time.time()
-    key = keys[start]
-    for attempt in range(attempts):
-        key = keys[(start + attempt) % len(keys)]
-        try:
-            data = _post_gemini(model_id, req_body, key, timeout)
+    data = None
+    used_id = model_id
+    used_key = keys[start]
+    last_err = f"Gemini API nu a răspuns pe {model_id}."
+
+    for m_idx, cur_id in enumerate(cand_models):
+        n_attempts = (len(keys) if m_idx == 0 else min(2, len(keys))) if len(keys) > 1 else 2
+        for attempt in range(n_attempts):
+            key = keys[(start + attempt) % len(keys)]
+            try:
+                resp = _post_gemini(cur_id, req_body, key, timeout)
+            except urllib.error.HTTPError as e:
+                raw_msg = e.read().decode("utf-8", "replace") if getattr(e, "fp", None) else str(e)
+                msg = raw_msg[:300].replace(key, "***")
+                if e.code in (429, 500, 503):
+                    last_err = f"Gemini API {e.code} pe {cur_id}: {msg}"
+                    time.sleep(0.4)
+                    continue
+                raise RuntimeError(f"Gemini API {e.code} pe {cur_id}: {msg}")
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
+                last_err = f"Gemini API nu răspunde pe {cur_id}: {str(e).replace(key, '***')}"
+                time.sleep(0.4)
+                continue
+
+            if isinstance(resp, dict) and resp.get("error"):
+                err = resp["error"]
+                err_msg = str(err.get("message", err) if isinstance(err, dict) else err).replace(key, "***")
+                last_err = f"Gemini API eroare pe {cur_id}: {err_msg}"
+                time.sleep(0.4)
+                continue
+            cand_probe = ((resp.get("candidates") if isinstance(resp, dict) else None) or [{}])[0]
+            parts_probe = (cand_probe.get("content") or {}).get("parts") or [] if isinstance(cand_probe, dict) else []
+            has_text = any((p.get("text") or "").strip() for p in parts_probe if isinstance(p, dict) and not p.get("thought"))
+            has_fc = any(p.get("functionCall") for p in parts_probe if isinstance(p, dict))
+            if not has_text and not has_fc:
+                last_err = f"Răspuns gol de la {cur_id} (finishReason={cand_probe.get('finishReason') if isinstance(cand_probe, dict) else None})."
+                time.sleep(0.4)
+                continue
+
+            data = resp
+            used_id = cur_id
+            used_key = key
             break
-        except urllib.error.HTTPError as e:
-            raw_msg = e.read().decode("utf-8", "replace") if getattr(e, "fp", None) else str(e)
-            msg = raw_msg[:300].replace(key, "***")
-            if e.code in (429, 500, 503) and attempt + 1 < attempts:
-                time.sleep(0.5 if attempt + 1 < len(keys) else 3 * (attempt + 1))
-                continue
-            raise RuntimeError(f"Gemini API {e.code} pe {model_id}: {msg}")
-        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
-            if attempt + 1 < attempts:
-                time.sleep(0.5 if attempt + 1 < len(keys) else 2)
-                continue
-            raise RuntimeError(f"Gemini API nu răspunde: {str(e).replace(key, '***')}")
-    if isinstance(data, dict) and data.get("error"):
-        err = data["error"]
-        err_msg = str(err.get("message", err) if isinstance(err, dict) else err).replace(key, "***")
-        raise RuntimeError(f"Gemini API eroare pe {model_id}: {err_msg}")
+        if data is not None:
+            break
+
+    if data is None:
+        raise RuntimeError(last_err)
     cand = ((data.get("candidates") if isinstance(data, dict) else None) or [{}])[0]
     parts = (cand.get("content") or {}).get("parts") or [] if isinstance(cand, dict) else []
     text = "".join((p.get("text") or "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
     function_calls = [p["functionCall"] for p in parts if isinstance(p, dict) and p.get("functionCall")]
     if not text and not function_calls:
         raise RuntimeError(
-            f"Răspuns gol de la {model_id} (finishReason={cand.get('finishReason') if isinstance(cand, dict) else None})."
+            f"Răspuns gol de la {used_id} (finishReason={cand.get('finishReason') if isinstance(cand, dict) else None})."
         )
-    out = {"text": text, "model": f"{label} {eff}", "seconds": round(time.time() - t0, 1)}
+    out = {"text": text, "model": f"{label_by_id.get(used_id, label)} {eff}", "seconds": round(time.time() - t0, 1)}
     if tools:
         out["parts"] = parts
         out["function_calls"] = function_calls
