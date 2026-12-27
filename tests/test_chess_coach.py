@@ -591,11 +591,11 @@ class WhatIfAndCoachTests(unittest.TestCase):
 
     def test_gemini_api_pool_models_headers_and_config(self):
         ms = coach.list_models("gemini")
-        self.assertEqual([m["base"] for m in ms], ["gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash", "gemini-3.5-flash-lite"])
+        self.assertEqual([m["base"] for m in ms], ["gemini-3.5-flash", "gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite"])
 
         with patch.dict(os.environ, {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": ""}, clear=False):
             with self.assertRaises(RuntimeError) as cm:
-                coach.generate("gemini", "gemini-helium", "low", "sys", [{"role": "user", "parts": [{"text": "hi"}]}])
+                coach.generate("gemini", "gemini-3.5-flash", "low", "sys", [{"role": "user", "parts": [{"text": "hi"}]}])
             self.assertIn("GEMINI_API_KEY", str(cm.exception))
 
         seen = {}
@@ -617,13 +617,13 @@ class WhatIfAndCoachTests(unittest.TestCase):
 
         with patch("coach._post_gemini", side_effect=fake_post_gemini):
             out = coach.generate(
-                "gemini", "gemini-helium", "medium", "SYS",
+                "gemini", "gemini-3.5-flash", "medium", "SYS",
                 [{"role": "user", "parts": [{"text": "hi"}]}],
                 tools=whatif.CHAT_TOOLS, api_key="test-key-header",
             )
-        self.assertEqual(seen["model_id"], "gemini-helium")
+        self.assertEqual(seen["model_id"], "gemini-3.5-flash")
         self.assertEqual(seen["api_key"], "test-key-header")
-        self.assertEqual(seen["payload"]["generationConfig"]["thinkingConfig"]["thinkingBudget"], 3072)
+        self.assertEqual(seen["payload"]["generationConfig"]["thinkingConfig"]["thinkingBudget"], 2048)
         self.assertEqual(out["function_calls"][0]["name"], "simulate_line")
 
         # Multi-key rotation: 429 on first key rotates immediately to second key
@@ -638,7 +638,7 @@ class WhatIfAndCoachTests(unittest.TestCase):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "k1,k2", "GOOGLE_API_KEY": ""}, clear=False):
             with patch.object(coach, "_GEMINI_KEY_IDX", 0), patch("coach._post_gemini", side_effect=fake_rotate_gemini), patch("coach.time.sleep"):
                 rotated = coach.generate(
-                    "gemini", "gemini-helium", "high", "SYS",
+                    "gemini", "gemini-3.5-flash", "high", "SYS",
                     [{"role": "user", "parts": [{"text": "hi"}]}],
                 )
         self.assertEqual(seen_keys, ["k1", "k2"])
@@ -670,7 +670,7 @@ class WhatIfAndCoachTests(unittest.TestCase):
                 self.assertEqual(cfg.json(), {"cloud": True, "default_pool": "gemini", "has_server_gemini_key": False})
             gms = client.get("/api/models", params={"pool": "gemini"})
             self.assertEqual(gms.status_code, 200)
-            self.assertEqual(gms.json()["models"][0]["base"], "gemini-helium")
+            self.assertEqual(gms.json()["models"][0]["base"], "gemini-3.5-flash")
 
 
 class ApiTests(unittest.TestCase):

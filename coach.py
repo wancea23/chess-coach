@@ -20,8 +20,16 @@ EFFORTS = ("low", "medium", "high", "xhigh")
 EFFORT_RE = re.compile(r"^(.*)-(low|medium|high|xhigh)$")
 SKIP_RE = re.compile(r"^tab_|image|banana|orchestrator|tiered|sonar|worker")
 LABEL_EFFORT_RE = re.compile(r"\s*\((Low|Medium|High|XHigh)\)\s*$", re.I)
-GEMINI_BUDGETS = {"low": 1024, "medium": 3072, "high": 6144, "xhigh": 8192}
+GEMINI_BUDGETS = {"low": 1024, "medium": 2048, "high": 4096, "xhigh": 6144}
 GEMINI_MODELS = [
+    {
+        "base": "gemini-3.5-flash",
+        "label": "Gemini 3.5 Flash",
+        "efforts": {"low": "gemini-3.5-flash", "medium": "gemini-3.5-flash", "high": "gemini-3.5-flash"},
+        "suffixed": False,
+        "provider": "google",
+        "quota": None,
+    },
     {
         "base": "gemini-helium",
         "label": "Gemini 4 Helium",
@@ -39,14 +47,6 @@ GEMINI_MODELS = [
         "quota": None,
     },
     {
-        "base": "gemini-3.5-flash",
-        "label": "Gemini 3.5 Flash",
-        "efforts": {"low": "gemini-3.5-flash", "medium": "gemini-3.5-flash", "high": "gemini-3.5-flash"},
-        "suffixed": False,
-        "provider": "google",
-        "quota": None,
-    },
-    {
         "base": "gemini-3.5-flash-lite",
         "label": "Gemini 3.5 Flash-Lite",
         "efforts": {"low": "gemini-3.5-flash-lite", "medium": "gemini-3.5-flash-lite", "high": "gemini-3.5-flash-lite"},
@@ -56,6 +56,7 @@ GEMINI_MODELS = [
     },
 ]
 GEMINI_FALLBACKS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+_SLOW_GEMINI = {"gemini-helium", "gemini-4-hydrogen"}
 _MODELS = {}
 _MODELS_LOCK = threading.Lock()
 MODELS_TTL_SEC = 1800  # 30 min; stale cache is also reused if a refresh times out
@@ -212,7 +213,7 @@ def _generate_gemini(base, effort, system, contents, tools=None, api_key=None):
         "generationConfig": {
             "maxOutputTokens": 8192,
             "temperature": 0.35,
-            "thinkingConfig": {"thinkingBudget": GEMINI_BUDGETS.get(eff, 3072)},
+            "thinkingConfig": {"thinkingBudget": GEMINI_BUDGETS.get(eff, 2048)},
         },
     }
     if tools:
@@ -220,19 +221,32 @@ def _generate_gemini(base, effort, system, contents, tools=None, api_key=None):
     with _GEMINI_KEY_LOCK:
         start = _GEMINI_KEY_IDX % len(keys)
         _GEMINI_KEY_IDX = (start + 1) % len(keys)
-    timeout = 45 if eff in ("high", "xhigh") else 30
     t0 = time.time()
+    deadline = t0 + 50.0
     data = None
     used_id = model_id
     used_key = keys[start]
     last_err = f"Gemini API nu a răspuns pe {model_id}."
 
     for m_idx, cur_id in enumerate(cand_models):
-        n_attempts = (len(keys) if m_idx == 0 else min(2, len(keys))) if len(keys) > 1 else 2
+        if cur_id in _SLOW_GEMINI:
+            per_attempt = 18.0
+            n_attempts = min(2, len(keys))
+        else:
+            per_attempt = 25.0 if eff in ("high", "xhigh") else 20.0
+            n_attempts = (len(keys) if len(keys) > 1 else 2) if m_idx == 0 else min(2, len(keys))
         for attempt in range(n_attempts):
+            remaining = deadline - time.time()
+            if remaining <= 2.0:
+                if cur_id == "gemini-3.5-flash-lite" and attempt == 0:
+                    req_timeout = 15.0
+                else:
+                    break
+            else:
+                req_timeout = max(5.0, min(per_attempt, remaining))
             key = keys[(start + attempt) % len(keys)]
             try:
-                resp = _post_gemini(cur_id, req_body, key, timeout)
+                resp = _post_gemini(cur_id, req_body, key, req_timeout)
             except urllib.error.HTTPError as e:
                 raw_msg = e.read().decode("utf-8", "replace") if getattr(e, "fp", None) else str(e)
                 msg = raw_msg[:300].replace(key, "***")
