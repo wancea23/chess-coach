@@ -1,6 +1,6 @@
 import { Chessground } from './vendor/chessground.esm.js';
-import { flagSvg } from './flags.js?v=20261225q';
-import { renderCoachMascot } from './mascot.js?v=20261225q';
+import { flagSvg } from './flags.js?v=20261227a';
+import { renderCoachMascot } from './mascot.js?v=20261227a';
 
 const $ = (id) => document.getElementById(id);
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -2093,6 +2093,7 @@ function importGame(e) {
   const t = $('importText').value.trim();
   if (!t) return;
   const isLichess = /lichess\.org\//i.test(t) || /^[A-Za-z0-9]{8}([A-Za-z0-9]{4})?$/.test(t);
+  if (isCompactViewport()) toggleDrawer(false);
   analyze(isLichess ? { source: 'lichess', link: t } : { source: 'pgn', pgn: t });
 }
 
@@ -2158,17 +2159,26 @@ syncSoundIcon();
 
 $('soundBtn').onclick = () => { settings.sound = !settings.sound; save(); syncSoundIcon(); };
 
+const isCompactViewport = () => window.matchMedia('(max-width: 1180px)').matches;
+const isMobileViewport = () => window.matchMedia('(max-width: 960px)').matches;
+
 const toggleDrawer = (force) => {
   const dr = $('gamesDrawer');
   const open = force !== undefined ? force : dr.classList.contains('collapsed');
   $('appShell').classList.toggle('drawer-open', open);
   dr.classList.toggle('collapsed', !open);
+  $('drawerBackdrop').hidden = !(open && isCompactViewport());
   $('railGames').classList.toggle('active', open);
   $('railGames').setAttribute('aria-pressed', String(open));
   syncBoardBounds();
 };
 $('railGames').onclick = () => toggleDrawer();
 $('drawerClose').onclick = () => toggleDrawer(false);
+$('drawerBackdrop').onclick = () => toggleDrawer(false);
+$('emptyOpenGames').onclick = () => {
+  toggleDrawer(true);
+  setTimeout(() => $('ccUser')?.focus(), 60);
+};
 $('railReview').onclick = () => setTab('review');
 $('railAnalysis').onclick = () => setTab('analysis');
 $('railChat').onclick = () => setTab('chat');
@@ -2183,12 +2193,18 @@ const toggleSettings = (open) => {
 $('settingsBtn').onclick = (e) => { e.stopPropagation(); toggleSettings($('settingsPanel').hidden); };
 $('settingsClose').onclick = () => toggleSettings(false);
 document.addEventListener('click', (e) => { if (!e.target.closest('#settingsPanel') && !e.target.closest('#settingsBtn')) toggleSettings(false); });
+window.addEventListener('resize', () => {
+  const open = !$('gamesDrawer').classList.contains('collapsed');
+  $('drawerBackdrop').hidden = !(open && isCompactViewport());
+});
 
 $('ccForm').onsubmit = loadChesscom;
 $('importForm').onsubmit = importGame;
 $('games').onclick = (e) => {
   const li = e.target.closest('li[data-i]');
-  if (li) analyze({ source: 'chesscom', id: S.games[+li.dataset.i].id });
+  if (!li) return;
+  if (isCompactViewport()) toggleDrawer(false);
+  analyze({ source: 'chesscom', id: S.games[+li.dataset.i].id });
 };
 
 const refreshActiveBubble = () => {
@@ -2467,6 +2483,7 @@ $('chatForm').onsubmit = sendChat;
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     toggleSettings(false);
+    if (isCompactViewport() && !$('gamesDrawer').classList.contains('collapsed')) toggleDrawer(false);
     if (S.mode) exitMode(true);
   }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
@@ -2513,6 +2530,7 @@ updateCoachAvatars('idle');
 updateEvalBar(20, null, '0.2');
 showPosition(START);
 async function boot() {
+  if (isMobileViewport()) toggleDrawer(false);
   try {
     const cfg = await api('/api/config');
     if (cfg.cloud) {

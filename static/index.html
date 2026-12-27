@@ -2,14 +2,15 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#262421">
 <title>Game Review · Chess Coach</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261225q">
-<link rel="icon" href="/static/favicon.ico?v=20261225q" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261227a">
+<link rel="icon" href="/static/favicon.ico?v=20261227a" sizes="any">
 <link rel="stylesheet" href="/static/vendor/chessground.base.css">
 <link rel="stylesheet" href="/static/vendor/chessground.brown.css">
 <link rel="stylesheet" href="/static/vendor/chessground.cburnett.css">
-<link rel="stylesheet" href="/static/style.css?v=20261225q">
+<link rel="stylesheet" href="/static/style.css?v=20261227a">
 </head>
 <body>
 <div class="app-shell drawer-open" id="appShell">
@@ -24,34 +25,34 @@
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
       <span>Partide</span>
     </button>
-    <button id="railReview" class="rail-btn" title="Game Review">
+    <button id="railReview" class="rail-btn rail-tab-link" title="Game Review">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l2.6 5.6 6.2.8-4.5 4.3 1.1 6.1L12 15.8 6.6 18.8l1.1-6.1-4.5-4.3 6.2-.8L12 2z"/></svg>
       <span>Review</span>
     </button>
-    <button id="railAnalysis" class="rail-btn" title="Analiză Live Stockfish">
+    <button id="railAnalysis" class="rail-btn rail-tab-link" title="Analiză Live Stockfish">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
       <span>Analiză</span>
     </button>
-    <button id="railChat" class="rail-btn" title="Întreabă Antrenorul">
+    <button id="railChat" class="rail-btn rail-tab-link" title="Întreabă Antrenorul">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
       <span>Chat</span>
     </button>
     <div class="rail-spacer"></div>
-    <button id="soundBtn" class="rail-btn" title="Sunet mutări" aria-pressed="true">
+    <button id="soundBtn" class="rail-btn rail-compact" title="Sunet mutări" aria-label="Sunet mutări" aria-pressed="true">
       <svg id="soundIconOn" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg>
       <svg id="soundIconOff" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
       <span>Sunet</span>
     </button>
-    <button id="settingsBtn" class="rail-btn" title="Setări" aria-expanded="false">
+    <button id="settingsBtn" class="rail-btn rail-compact" title="Setări" aria-label="Setări" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09c0 .66.39 1.26 1 1.51a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01c.25.61.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z"/></svg>
       <span>Setări</span>
     </button>
   </nav>
 
   <!-- Settings Popover -->
-  <div id="settingsPanel" class="settings-pop" hidden>
+  <div id="settingsPanel" class="settings-pop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
     <div class="pop-head">
-      <span>Setări Stockfish &amp; AI</span>
+      <span id="settingsTitle">Setări Stockfish &amp; AI</span>
       <button id="settingsClose" class="icon-btn" type="button" aria-label="Închide">✕</button>
     </div>
     <label>Furnizor AI
@@ -89,10 +90,11 @@
   </div>
 
   <!-- Collapsible Games Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden aria-hidden="true"></div>
   <aside id="gamesDrawer" class="games-drawer">
     <div class="drawer-head">
       <span class="drawer-title">Partide Chess.com</span>
-      <button id="drawerClose" class="icon-btn" type="button" title="Ascunde lista">‹</button>
+      <button id="drawerClose" class="icon-btn" type="button" title="Ascunde lista" aria-label="Ascunde lista de partide">‹</button>
     </div>
     <form id="ccForm" class="cc-form">
       <input id="ccUser" aria-label="Utilizator Chess.com" placeholder="username" spellcheck="false" autocomplete="off">
@@ -149,7 +151,7 @@
             <div class="captured-row" id="botCaptured"></div>
           </div>
           <div class="board-quick">
-            <button id="flip" class="icon-btn" type="button" title="Întoarce tabla (F)">⇅</button>
+            <button id="flip" class="icon-btn" type="button" title="Întoarce tabla (F)" aria-label="Întoarce tabla">⇅</button>
           </div>
         </div>
       </div>
@@ -160,9 +162,9 @@
         <span id="modeCaption" class="sr-only" aria-live="polite"></span>
         <div id="lineStepControls" class="dock-group" hidden>
           <div class="dock-row">
-            <button id="linePrev" class="btn-dark btn-xs" type="button" title="Pasul anterior">◀</button>
-            <button id="linePlayPause" class="btn-dark btn-xs" type="button" title="Pornește / Pauză">⏸</button>
-            <button id="lineNext" class="btn-dark btn-xs" type="button" title="Pasul următor">▶</button>
+            <button id="linePrev" class="btn-dark btn-xs" type="button" title="Pasul anterior" aria-label="Pasul anterior">◀</button>
+            <button id="linePlayPause" class="btn-dark btn-xs" type="button" title="Pornește / Pauză" aria-label="Pornește sau oprește redarea">⏸</button>
+            <button id="lineNext" class="btn-dark btn-xs" type="button" title="Pasul următor" aria-label="Pasul următor">▶</button>
           </div>
           <button id="lineExploreBtn" class="btn-dark btn-dock" type="button" title="Mută liber orice piesă (Alb sau Negru)">🧭 Explorează</button>
           <button id="linePlayHere" class="btn-green btn-dock" type="button" title="Joacă contra Stockfish de aici">🤖 vs Bot</button>
@@ -227,6 +229,7 @@
           <div class="speech-bubble">
             <div class="bubble-title">Alege o partidă din stânga!</div>
             <p class="bubble-text">Vezi unde s-a schimbat partida, încearcă din nou mutările dificile și joacă mai departe cu Stockfish.</p>
+            <button id="emptyOpenGames" class="btn-green btn-full empty-cta" type="button">Alege o partidă</button>
           </div>
         </div>
       </div>
@@ -386,15 +389,15 @@
     <!-- Pinned Chess.com Bottom Navigation Footer -->
     <footer class="panel-footer">
       <div class="nav-icons">
-        <button id="navStart" class="nav-btn" type="button" title="Început">⏮</button>
-        <button id="navPrev" class="nav-btn" type="button" title="Înapoi (←)">◀</button>
-        <button id="navNext" class="nav-btn" type="button" title="Înainte (→)">▶</button>
-        <button id="navEnd" class="nav-btn" type="button" title="Final">⏭</button>
+        <button id="navStart" class="nav-btn" type="button" title="Început" aria-label="La început">⏮</button>
+        <button id="navPrev" class="nav-btn" type="button" title="Înapoi (←)" aria-label="Mutarea anterioară">◀</button>
+        <button id="navNext" class="nav-btn" type="button" title="Înainte (→)" aria-label="Mutarea următoare">▶</button>
+        <button id="navEnd" class="nav-btn" type="button" title="Final" aria-label="La final">⏭</button>
       </div>
       <button id="btnNextPrimary" class="btn-green btn-next" type="button">Următorul ›</button>
     </footer>
   </aside>
 </div>
-<script type="module" src="/static/app.js?v=20261225q"></script>
+<script type="module" src="/static/app.js?v=20261227a"></script>
 </body>
 </html>
